@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=700&size=28&pause=1000&color=7C3AED&center=true&vCenter=true&width=650&lines=SOCIAL+MEDIA+FEED;Upload.+Store.+Share.;A+tiny+backend+with+big+feed+energy." alt="Social Media Feed — Upload. Store. Share." />
+<img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=700&size=28&pause=1000&color=7C3AED&center=true&vCenter=true&width=650&lines=SNAPFEED;Upload.+Store.+Share.;A+tiny+backend+with+big+feed+energy." alt="Snapfeed — Upload. Store. Share." />
 
 <p><strong>A lightweight REST API for creating image posts.</strong><br />
 Built with Express, MongoDB, and ImageKit.</p>
@@ -32,8 +32,8 @@ image + caption  →  Express API  →  ImageKit
 ### Install
 
 ```bash
-git clone https://github.com/kri7h/Social-media-feed.git
-cd Social-media-feed
+git clone https://github.com/kri7h/snapfeed.git
+cd snapfeed
 npm install
 ```
 
