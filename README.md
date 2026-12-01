@@ -315,27 +315,41 @@ snapfeed/
 Right now, Snapfeed handles **post creation**. Listing, editing, and deleting posts are **not implemented yet**.
 
 ```mermaid
-mindmap
-  root((✨ Snapfeed))
-    ✅ Live today
-      📸 Create posts
-        Image required
-        Caption optional
-      ☁️ ImageKit storage
-        Upload image
-        Save hosted URL
-      🗄️ MongoDB
-        Store post
-      🛡️ Request handling
-        Missing image · 400
-        Post created · 201
-    🚀 Roadmap
-      📖 Read
-        List posts
-      ✏️ Update
-        Edit posts
-      🗑️ Delete
-        Delete posts
+flowchart TB
+  subgraph LIVE["✅ LIVE TODAY · POST CREATION"]
+    direction LR
+    client(["📸 Client"]) --> endpoint["POST /create-post<br/>Image + optional caption"] --> validation{"Image provided?"}
+    validation -->|No| missing["⚠️ 400 · Image required"]
+    validation -->|Yes| upload["Upload image"] --> imagekit[("☁️ ImageKit<br/>Hosted image URL")] --> persist["Save image URL + caption"] --> mongo[("🗄️ MongoDB<br/>Post document")] --> success["✅ 201 · Post created"]
+  end
+
+  subgraph ROADMAP["🚀 ROADMAP"]
+    direction LR
+    planned((Next up))
+    planned --> list["📚 List posts"]
+    planned --> edit["✏️ Edit posts"]
+    planned --> delete["🗑️ Delete posts"]
+  end
+
+  classDef client fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E,stroke-width:2px
+  classDef api fill:#EEF2FF,stroke:#6366F1,color:#312E81,stroke-width:2px
+  classDef media fill:#F5F3FF,stroke:#8B5CF6,color:#4C1D95,stroke-width:2px
+  classDef database fill:#ECFDF5,stroke:#10B981,color:#065F46,stroke-width:2px
+  classDef error fill:#FEF2F2,stroke:#EF4444,color:#991B1B,stroke-width:2px
+  classDef outcome fill:#DCFCE7,stroke:#22C55E,color:#14532D,stroke-width:2px
+  classDef future fill:#FFF7ED,stroke:#F97316,color:#9A3412,stroke-width:2px
+
+  class client client
+  class endpoint,validation api
+  class upload,imagekit,persist media
+  class mongo database
+  class missing error
+  class success outcome
+  class planned,list,edit,delete future
+
+  style LIVE fill:#F0FDF4,stroke:#86EFAC,stroke-width:2px,color:#14532D
+  style ROADMAP fill:#FAF5FF,stroke:#D8B4FE,stroke-width:2px,color:#581C87
+  linkStyle default stroke:#94A3B8,stroke-width:2px
 ```
 
 | Status | Item |
