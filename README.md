@@ -316,15 +316,26 @@ Right now, Snapfeed handles **post creation**. Listing, editing, and deleting po
 
 ```mermaid
 mindmap
-  root((Snapfeed))
-    Today
-      Create post
-      ImageKit upload
-      400 on missing image
-    Next up
-      List posts
-      Edit a post
-      Delete a post
+  root((✨ Snapfeed))
+    ✅ Live today
+      📸 Create posts
+        Image required
+        Caption optional
+      ☁️ ImageKit storage
+        Upload image
+        Save hosted URL
+      🗄️ MongoDB
+        Store post
+      🛡️ Request handling
+        Missing image · 400
+        Post created · 201
+    🚀 Roadmap
+      📖 Read
+        List posts
+      ✏️ Update
+        Edit posts
+      🗑️ Delete
+        Delete posts
 ```
 
 | Status | Item |
