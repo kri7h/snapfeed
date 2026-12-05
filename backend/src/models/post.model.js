@@ -11,8 +11,10 @@ const postSchema = new mongoose.Schema(
     },
     caption: {
       type: String,
+      trim: true,
+      maxlength: 220,
     },
+    { timestamps: true },
   },
-  { timestamps: true },
 );
 module.exports = mongoose.model("post", postSchema);
