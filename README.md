@@ -81,6 +81,10 @@ sequenceDiagram
 | 🗑️ | **Delete a post** | Remove the post and its image from ImageKit |
 | ☁️ | **Store media** | Image files go to ImageKit; MongoDB stores their URL and ImageKit file ID |
 
+<div align="center">
+  <img src="assets/api-constellation.svg" width="100%" alt="Animated API map: create, read, update, and delete post routes" />
+</div>
+
 <img src="assets/divider.svg" width="100%" alt="" />
 
 ## 🧱 Tech stack
@@ -309,6 +313,7 @@ snapfeed/
 │       └── services/storage.service.js
 ├── assets/
 │   ├── snapfeed-banner.svg    # Animated README banner
+│   ├── api-constellation.svg  # Animated CRUD route map
 │   ├── flow.svg               # Animated request lifecycle
 │   ├── terminal.svg           # Animated API demo
 │   └── divider.svg            # Animated section divider
@@ -344,7 +349,7 @@ snapfeed/
 <details>
 <summary><b>The server won't start or can't reach the database</b></summary>
 
-- Confirm `.env` sits in the **project root** (next to `server.js`).
+- Confirm `.env` sits in the **backend directory** (next to `server.js`).
 - Double-check `MONGO_URL` — and that your IP is allowed if you use a hosted MongoDB.
 - Run `npm install` again to be sure dependencies are present.
 
