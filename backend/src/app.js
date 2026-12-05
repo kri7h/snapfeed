@@ -1,9 +1,8 @@
 const express = require("express");
 const multer = require("multer");
-const uploadFile = require("./services/storage.service");
+const { uploadFile, deleteFile } = require("./services/storage.service");
 const postModel = require("./models/post.model");
 
-// const upload = multer({ storage: multer.memoryStorage() });
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -75,6 +74,22 @@ app.get("/posts/:id", async (req, res) => {
     }
     res.status(500).json({ message: "something went wrong" });
   }
+});
+
+app.patch("/post/:id", async (req, res) => {});
+
+app.delete("/posts/:id", async (req, res) => {
+  // const post = postModel.filter(({ _id }) => _id !== req.params.id);
+  const post = await postModel.findByIdAndDelete(req.params.id);
+  if (!post) {
+    return res.status(404).json({
+      messgae: "Post not found",
+    });
+  }
+  await deleteFile(post.fileId);
+  res.status(200).json({
+    message: "Post deleted sucessfully",
+  });
 });
 
 module.exports = app;
