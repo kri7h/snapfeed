@@ -1,0 +1,79 @@
+const express = require("express");
+const multer = require("multer");
+const uploadFile = require("./services/storage.service");
+const postModel = require("./models/post.model");
+
+// const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB max
+  },
+  fileFilter: (req, file, callback) => {
+    if (file.minitype.string.startsWith("image/")) {
+      callback(null, true);
+    } else {
+      cb(new Error("Only image files are allowed!"), false);
+    }
+  },
+});
+const app = express();
+app.use(express.json());
+
+//NOTE - 1. get the image file from the request
+
+app.post("/create-post", upload.single("image"), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: "image file is required" });
+  }
+  try {
+    //NOTE - 2. upload it to ImageKit
+    const result = await uploadFile(req.file.buffer);
+    //NOTE - 3. save in database
+    const post = await postModel.create({
+      image: result.url,
+      caption: req.body.caption,
+    });
+    //NOTE - 4. response
+    res.status(201).json({
+      message: "post created successfully",
+      post,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: "something went wrong" });
+  }
+});
+app.get("/posts", async (req, res) => {
+  try {
+    //NOTE 1. Get posts from the DB, newest first
+    const posts = await postModel.find({}).sort({ createdAt: -1 }); //NOTE Use { _id: -1 } if you don't have timestamps enabled
+
+    //NOTE 2. Send the fetched posts back with status 200
+    res.status(200).json({
+      posts,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: "something went wrong" });
+  }
+});
+app.get("/posts/:id", async (req, res) => {
+  try {
+    const post = await postModel.findById(req.params.id);
+    if (!post) {
+      return res.status(404).json({ message: "post not found" });
+    }
+    res.status(200).json({
+      post,
+    });
+  } catch (err) {
+    console.log(err);
+    if (err.name === "CastError") {
+      return res.status(404).json({ message: "invalid post id" });
+    }
+    res.status(500).json({ message: "something went wrong" });
+  }
+});
+
+module.exports = app;
