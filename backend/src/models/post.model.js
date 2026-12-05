@@ -1,6 +1,18 @@
-const mongoose = require('mongoose');
-const postSchema=new mongoose.Schema({
-    image:String,
-    caption:String
-})
-module.exports=mongoose.model("post",postSchema);
+const mongoose = require("mongoose");
+const postSchema = new mongoose.Schema(
+  {
+    image: {
+      type: String,
+      required: true,
+    },
+    fileId: {
+      type: String,
+      required: true,
+    },
+    caption: {
+      type: String,
+    },
+  },
+  { timestamps: true },
+);
+module.exports = mongoose.model("post", postSchema);

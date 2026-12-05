@@ -10,10 +10,10 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB max
   },
   fileFilter: (req, file, callback) => {
-    if (file.minitype.string.startsWith("image/")) {
+    if (file.mimetype.startsWith("image/")) {
       callback(null, true);
     } else {
-      cb(new Error("Only image files are allowed!"), false);
+      callback(new Error("Only image files are allowed!"), false);
     }
   },
 });
@@ -31,6 +31,7 @@ app.post("/create-post", upload.single("image"), async (req, res) => {
     const result = await uploadFile(req.file.buffer);
     //NOTE - 3. save in database
     const post = await postModel.create({
+      fileId: result.fileId,
       image: result.url,
       caption: req.body.caption,
     });
