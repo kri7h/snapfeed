@@ -30,7 +30,7 @@
 <a href="#-api-reference"><kbd> 📡 API </kbd></a>
 <a href="#-data-model"><kbd> 🧬 Data model </kbd></a>
 <a href="#-project-map"><kbd> 🗺️ Project map </kbd></a>
-<a href="#-whats-next"><kbd> 🧭 What's next </kbd></a>
+<a href="#-troubleshooting"><kbd> 🩺 Troubleshooting </kbd></a>
 
 </div>
 
@@ -75,9 +75,11 @@ sequenceDiagram
 
 | | Feature | Details |
 | :-: | :--- | :--- |
-| 📝 | **Create a post** | Send an image with an optional caption |
-| ☁️ | **Upload media** | Files go to ImageKit; only the resulting URL is stored in MongoDB |
-| 🚦 | **Clear responses** | `201 Created` on success, `400 Bad Request` when the image is missing |
+| 📝 | **Create a post** | Upload an image with an optional caption |
+| 📚 | **Read posts** | List all posts or retrieve one by its ID |
+| ✏️ | **Update a caption** | Change a post's caption without re-uploading its image |
+| 🗑️ | **Delete a post** | Remove the post and its image from ImageKit |
+| ☁️ | **Store media** | Image files go to ImageKit; MongoDB stores their URL and ImageKit file ID |
 
 <img src="assets/divider.svg" width="100%" alt="" />
 
@@ -113,12 +115,13 @@ sequenceDiagram
 ```bash
 git clone https://github.com/kri7h/snapfeed.git
 cd snapfeed
+cd backend
 npm install
 ```
 
 ### 2 · Add your environment variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the `backend` directory (next to `server.js`):
 
 ```env
 MONGO_URL=your_mongodb_connection_string
@@ -232,6 +235,50 @@ If the `image` file is missing, Snapfeed responds with **`400 Bad Request`**.
 | ![201](https://img.shields.io/badge/201-Created-22C55E?style=flat-square) | Post saved, image hosted on ImageKit |
 | ![400](https://img.shields.io/badge/400-Bad%20Request-EF4444?style=flat-square) | No `image` file in the request |
 
+Images must be provided as image files and are limited to **5 MB**. Captions are optional and limited to **220 characters**.
+
+### `GET /posts`
+
+List all posts.
+
+```bash
+curl http://localhost:3000/posts
+```
+
+Returns **`200 OK`** with a `posts` array.
+
+### `GET /posts/:id`
+
+Fetch one post by its MongoDB ID.
+
+```bash
+curl http://localhost:3000/posts/POST_ID
+```
+
+Returns **`200 OK`** with the post, or **`404 Not Found`** if the post does not exist or the ID is invalid.
+
+### `PATCH /posts/:id`
+
+Update a post's caption by sending JSON. The `caption` field is required and must be no longer than 220 characters.
+
+```bash
+curl -X PATCH http://localhost:3000/posts/POST_ID \
+  -H "Content-Type: application/json" \
+  -d "{\"caption\":\"A new caption\"}"
+```
+
+Returns **`200 OK`** with the updated post. A missing caption returns **`400 Bad Request`**; a post that does not exist returns **`404 Not Found`**.
+
+### `DELETE /posts/:id`
+
+Delete a post and its corresponding image from ImageKit.
+
+```bash
+curl -X DELETE http://localhost:3000/posts/POST_ID
+```
+
+Returns **`200 OK`** when deleted, or **`404 Not Found`** if the post does not exist.
+
 <img src="assets/divider.svg" width="100%" alt="" />
 
 ## 🧬 Data model
@@ -243,7 +290,8 @@ erDiagram
     POST {
         ObjectId _id PK
         string image "ImageKit URL"
-        string caption "optional text"
+        string fileId "ImageKit file ID"
+        string caption "optional, max 220 characters"
     }
 ```
 
@@ -251,18 +299,20 @@ erDiagram
 
 ```text
 snapfeed/
-├── server.js                  # Loads environment, connects MongoDB, starts server
+├── backend/
+│   ├── server.js              # Loads environment, connects MongoDB, starts server
+│   ├── package.json           # Backend dependencies
+│   └── src/
+│       ├── app.js             # Express app and post endpoints
+│       ├── dB/db.js           # MongoDB connection
+│       ├── models/post.model.js
+│       └── services/storage.service.js
 ├── assets/
 │   ├── snapfeed-banner.svg    # Animated README banner
 │   ├── flow.svg               # Animated request lifecycle
 │   ├── terminal.svg           # Animated API demo
 │   └── divider.svg            # Animated section divider
-└── src/
-    ├── app.js                 # Express app and post endpoint
-    ├── dB/db.js               # MongoDB connection
-    ├── models/post.model.js   # Post schema
-    └── services/
-        └── storage.service.js # ImageKit uploads
+└── README.md
 ```
 
 <details>
@@ -270,11 +320,11 @@ snapfeed/
 
 | File | Responsibility |
 | :--- | :--- |
-| `server.js` | Loads environment variables, connects to MongoDB, starts the server |
-| `src/app.js` | Defines the Express app and the `POST /create-post` endpoint |
-| `src/dB/db.js` | Handles the MongoDB connection |
-| `src/models/post.model.js` | Defines the Post schema |
-| `src/services/storage.service.js` | Uploads images to ImageKit |
+| `backend/server.js` | Loads environment variables, connects to MongoDB, starts the server |
+| `backend/src/app.js` | Defines the Express app and post endpoints |
+| `backend/src/dB/db.js` | Handles the MongoDB connection |
+| `backend/src/models/post.model.js` | Defines the Post schema |
+| `backend/src/services/storage.service.js` | Uploads and deletes images in ImageKit |
 
 </details>
 
@@ -309,56 +359,6 @@ snapfeed/
 </details>
 
 <img src="assets/divider.svg" width="100%" alt="" />
-
-## 🧭 What's next
-
-Right now, Snapfeed handles **post creation**. Listing, editing, and deleting posts are **not implemented yet**.
-
-```mermaid
-flowchart TB
-  subgraph LIVE["✅ LIVE TODAY · POST CREATION"]
-    direction LR
-    client(["📸 Client"]) --> endpoint["POST /create-post<br/>Image + optional caption"] --> validation{"Image provided?"}
-    validation -->|No| missing["⚠️ 400 · Image required"]
-    validation -->|Yes| upload["Upload image"] --> imagekit[("☁️ ImageKit<br/>Hosted image URL")] --> persist["Save image URL + caption"] --> mongo[("🗄️ MongoDB<br/>Post document")] --> success["✅ 201 · Post created"]
-  end
-
-  subgraph ROADMAP["🚀 ROADMAP"]
-    direction LR
-    planned((Next up))
-    planned --> list["📚 List posts"]
-    planned --> edit["✏️ Edit posts"]
-    planned --> delete["🗑️ Delete posts"]
-  end
-
-  classDef client fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E,stroke-width:2px
-  classDef api fill:#EEF2FF,stroke:#6366F1,color:#312E81,stroke-width:2px
-  classDef media fill:#F5F3FF,stroke:#8B5CF6,color:#4C1D95,stroke-width:2px
-  classDef database fill:#ECFDF5,stroke:#10B981,color:#065F46,stroke-width:2px
-  classDef error fill:#FEF2F2,stroke:#EF4444,color:#991B1B,stroke-width:2px
-  classDef outcome fill:#DCFCE7,stroke:#22C55E,color:#14532D,stroke-width:2px
-  classDef future fill:#FFF7ED,stroke:#F97316,color:#9A3412,stroke-width:2px
-
-  class client client
-  class endpoint,validation api
-  class upload,imagekit,persist media
-  class mongo database
-  class missing error
-  class success outcome
-  class planned,list,edit,delete future
-
-  style LIVE fill:#F0FDF4,stroke:#86EFAC,stroke-width:2px,color:#14532D
-  style ROADMAP fill:#FAF5FF,stroke:#D8B4FE,stroke-width:2px,color:#581C87
-  linkStyle default stroke:#94A3B8,stroke-width:2px
-```
-
-| Status | Item |
-| :-: | :--- |
-| ✅ | Create a post with image + optional caption |
-| ✅ | Upload to ImageKit, store URL in MongoDB |
-| 🔜 | List posts |
-| 🔜 | Edit posts |
-| 🔜 | Delete posts |
 
 ## 🤝 Contributing
 
