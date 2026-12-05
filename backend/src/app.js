@@ -76,7 +76,37 @@ app.get("/posts/:id", async (req, res) => {
   }
 });
 
-app.patch("/post/:id", async (req, res) => {});
+app.patch("/posts/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const caption = req.body.caption;
+
+    if (caption === undefined) {
+      return res.status(400).json({ message: "Caption is required" });
+    }
+
+    const updatedPost = await postModel.findByIdAndUpdate(
+      id,
+      { caption: caption },
+      { new: true, runValidators: true },
+    );
+
+    if (!updatedPost) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    res.status(200).json({
+      message: "Post updated successfully",
+      post: updatedPost,
+    });
+  } catch (err) {
+    console.log(err);
+    if (err.name === "CastError") {
+      return res.status(400).json({ message: "Invalid post id" });
+    }
+    res.status(500).json({ message: "Something went wrong" });
+  }
+});
 
 app.delete("/posts/:id", async (req, res) => {
   // const post = postModel.filter(({ _id }) => _id !== req.params.id);
